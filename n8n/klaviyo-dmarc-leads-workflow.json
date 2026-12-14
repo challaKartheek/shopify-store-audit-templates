@@ -1,0 +1,120 @@
+{
+  "name": "Shopify Klaviyo + Failing DMARC Lead Pipeline (Apify -> Filter -> Webhook)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Weekly Monday 9AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actor-tasks/K1UVUdDcd8Y65NjX4/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"mode\": \"discover\",\n  \"platform\": \"shopify\",\n  \"countryCode\": \"US\",\n  \"requiredApps\": [\"klaviyo\"],\n  \"painFilters\": [\"DMARC_MISSING\", \"DMARC_P_NONE\"],\n  \"includeMobileSpeedAudit\": false,\n  \"maxResults\": 25\n}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "run-apify-task",
+      "name": "Run Klaviyo DMARC Apify Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "notes": "Set HTTP Header Auth credential with Name: Authorization and Value: Bearer YOUR_APIFY_TOKEN"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "live-check",
+              "leftValue": "={{ $json.isLive }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "pain-threshold",
+              "leftValue": "={{ $json.painScore }}",
+              "rightValue": 25,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "filter-high-pain",
+      "name": "Filter Verified High-Pain Stores",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "domain", "value": "={{ $json.domain }}", "type": "string" },
+            { "id": "a2", "name": "storeName", "value": "={{ $json.storeName }}", "type": "string" },
+            { "id": "a3", "name": "dmarcStatus", "value": "={{ $json.dmarcStatus }}", "type": "string" },
+            { "id": "a4", "name": "estRealMonthlyRevUsd", "value": "={{ $json.estRealMonthlyRevUsd }}", "type": "number" },
+            { "id": "a5", "name": "estMonthlyLeakUsd", "value": "={{ $json.estMonthlyLeakUsd }}", "type": "number" },
+            { "id": "a6", "name": "painScore", "value": "={{ $json.painScore }}", "type": "number" },
+            { "id": "a7", "name": "personalizationHook", "value": "={{ $json.personalizationHook }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "shape-crm-lead",
+      "name": "Format Outbound CRM Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 300],
+      "notes": "Connect this output to Google Sheets, HubSpot, Clay Webhook, Smartlead, or Slack."
+    }
+  ],
+  "connections": {
+    "Weekly Monday 9AM Trigger": {
+      "main": [[{ "node": "Run Klaviyo DMARC Apify Task", "type": "main", "index": 0 }]]
+    },
+    "Run Klaviyo DMARC Apify Task": {
+      "main": [[{ "node": "Filter Verified High-Pain Stores", "type": "main", "index": 0 }]]
+    },
+    "Filter Verified High-Pain Stores": {
+      "main": [[{ "node": "Format Outbound CRM Lead", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

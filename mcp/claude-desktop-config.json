@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "apify-shopify-store-audit": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@apify/actors-mcp-server",
+        "--actors",
+        "unique_dev/ecom-pain-xray-actor"
+      ],
+      "env": {
+        "APIFY_TOKEN": "YOUR_APIFY_TOKEN_HERE"
+      }
+    }
+  }
+}

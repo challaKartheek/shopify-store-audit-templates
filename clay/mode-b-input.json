@@ -1,0 +1,10 @@
+{
+  "mode": "enrich_domains",
+  "targetDomains": [
+    "nativecos.com",
+    "brooklinen.com",
+    "allbirds.com"
+  ],
+  "includeMobileSpeedAudit": false,
+  "maxResults": 10
+}
